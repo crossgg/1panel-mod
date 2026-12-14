@@ -45,7 +45,7 @@
    ```bash
    # 自动装「Mod 已发布支持的最高官方版本」（已装的机器加 --keep-data 只换二进制、数据全保留）
    curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto
-
+   
    # 或明确指定
    curl -fsSL .../install_official.sh | sudo bash -s -- --version v2.6.0
    ```
@@ -65,7 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start
 国内网络若拉不到 raw 文件，用加速前缀：
 
 ```bash
-curl -fsSL https://v4.gh-proxy.org/https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash
+curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash
 ```
 
 仓库为私有时，改用带 token 的方式（或直接下载 Release 里的 `quick_start.sh`）：
@@ -92,7 +92,7 @@ curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.0-mod.1
 curl -fsSL .../quick_start.sh | sudo bash -s -- --with-city
 
 # 指定加速镜像（也可写完整模板，如 https://xxx/fetch?u={url}）
-curl -fsSL .../quick_start.sh | sudo bash -s -- --mirror https://v4.gh-proxy.org/
+curl -fsSL .../quick_start.sh | sudo bash -s -- --mirror https://gh-proxy.org/
 
 # 仓库地址不同（例如 fork）或私有仓库
 curl -fsSL .../quick_start.sh | sudo REPO=yourname/yourrepo GITHUB_TOKEN=ghp_xxx bash -s --
