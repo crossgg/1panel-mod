@@ -52,13 +52,14 @@ type wafModRelease struct {
 type wafModIndexEntry struct {
 	Mod      string   `json:"mod"`
 	Upstream []string `json:"upstream"`
+	Status   string   `json:"status"`
 }
 
 type wafModIndex struct {
 	Releases []wafModIndexEntry `json:"releases"`
 }
 
-// wafModUpstreamVersion 从 1pctl version 读本机官方版本（如 v2.5.1）
+// wafModUpstreamVersion 从 1pctl version 读本机官方版本（如 v2.6.0）
 func wafModUpstreamVersion() string {
 	bin := "/usr/local/bin/1pctl"
 	if _, err := os.Stat(bin); err != nil {
@@ -71,7 +72,7 @@ func wafModUpstreamVersion() string {
 	return regexp.MustCompile(`v\d+\.\d+\.\d+`).FindString(string(out))
 }
 
-// wafModSeq 取 v2.5.1-mod.12 里的 12，用于自然排序（避免字典序把 .10 排在 .9 前面）
+// wafModSeq 取 v2.6.0-mod.12 里的 12，用于自然排序（避免字典序把 .10 排在 .9 前面）
 func wafModSeq(tag string) int {
 	i := strings.LastIndex(tag, "-mod.")
 	if i < 0 {
@@ -106,6 +107,9 @@ func wafModPickRelease(cli *http.Client, upstream string) string {
 	}
 	best := ""
 	for _, r := range idx.Releases {
+		if r.Status != "" && r.Status != "published" {
+			continue
+		}
 		for _, v := range r.Upstream {
 			if v != upstream {
 				continue

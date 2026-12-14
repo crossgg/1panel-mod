@@ -1,4 +1,4 @@
-name: Build patched 1Panel v2.5.1
+name: Build patched 1Panel (upstream-configurable)
 
 # 只在手动触发 / 推 tag 时构建，不设 schedule（无定时任务）。
 on:
@@ -7,7 +7,7 @@ on:
       upstream_tag:
         description: 'Official 1Panel tag to patch'
         required: true
-        default: 'v2.5.1'
+        default: 'v2.6.0'
       create_release:
         description: 'Create a GitHub Release'
         required: true
@@ -50,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="${{ inputs.upstream_tag || 'v2.5.1' }}"
+          TAG="${{ inputs.upstream_tag || 'v2.6.0' }}"
           MOD="${{ inputs.mod_version }}"
           REF="${{ github.ref_name }}"
           EVENT="${{ github.event_name }}"
@@ -225,7 +225,7 @@ jobs:
           body: |
             ### 基于官方 1Panel ${{ needs.meta.outputs.upstream_tag }} 构建（Mod ${{ needs.meta.outputs.mod_version }}）
 
-            - Mod 版本标识：`MOD_VERSION`（形如 `v2.5.1-mod.<n>`，install.sh 写入 `/opt/1panel/1panel-mod/VERSION`）
+            - Mod 版本标识：`MOD_VERSION`（形如 `v2.6.0-mod.<n>`，install.sh 写入 `/opt/1panel/1panel-mod/VERSION`）
             - 面板「关于」页并列两个更新入口：官方社区版（保持原样，升级会覆盖补丁并已加警告）与 Mod 版（仅点击时查 `crossgg/1panel-mod` 最新 Release，只提示去仓库看更新命令）
             - 产物：`1panel-core` + `1panel-agent`（linux/amd64、linux/arm64），`CGO_ENABLED=0`
             - 一键安装：`curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch || 'main' }}/quick_start.sh | sudo bash`
@@ -240,7 +240,7 @@ jobs:
             镜像由 P3TERX/GeoLite.mmdb 提供。
 
             #### 版本守卫
-            补丁仅针对 v2.5.1 验证；官方升级后需重新出包，安装脚本会拒绝版本不匹配的二进制。
+            补丁仅针对所选官方基线验证；官方升级后需重新出包，安装脚本会拒绝版本不匹配的二进制。
           files: |
             dist/*.tar.gz
             dist/*.SHA256SUMS

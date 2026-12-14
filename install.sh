@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 1Panel v2.5.1 社区版 WAF 补丁 —— 一键安装 / 回滚
+# 1Panel 社区版 WAF 补丁 —— 一键安装 / 回滚
 #
 #   sudo bash install.sh                 安装（下载产物解压后在本目录执行）
 #   sudo bash install.sh --rollback     回滚到最近一次安装前的二进制与配置
@@ -10,7 +10,7 @@
 #   sudo bash install.sh --city-only    只补打城市级 Lua 补丁（不动二进制，可事后执行）
 #   sudo bash install.sh --no-menu      不注入侧边栏菜单
 #
-# 前置：已用官方脚本安装 1Panel v2.5.1 社区版，并在应用商店装好 OpenResty。
+# 前置：已用官方脚本安装 1Panel 社区版，并在应用商店装好 OpenResty。
 # 城市补丁默认不启用（会改 openresty 的 waf.conf 并 reload），TTY 下会询问。
 # 所有写操作都会先备份到 /opt/1panel-waf-backup/<时间戳>/，失败自动回滚。
 set -euo pipefail
@@ -20,7 +20,7 @@ BACKUP_ROOT="/opt/1panel-waf-backup"
 CORE_BIN="/usr/local/bin/1panel-core"
 AGENT_BIN="/usr/local/bin/1panel-agent"
 PANEL_DB="/opt/1panel/db/core.db"
-UPSTREAM_TAG="v2.5.1"
+UPSTREAM_TAG="v2.6.0"
 LUA_MARK="/usr/local/openresty/1pwaf/data/lua/?.lua;"
 
 MODE="install"
@@ -98,7 +98,7 @@ reload_openresty() {
 
 print_install_hint() {
     echo "未检测到已安装的 1Panel（$CORE_BIN / $AGENT_BIN）。"
-    echo "本补丁只支持在已安装的 1Panel v2.5.1 社区版上覆盖，不提供全新安装。"
+    echo "本补丁只支持在已安装的 1Panel 社区版上覆盖，不提供全新安装。"
     echo "请先执行官方安装："
     echo '  bash -c "$(curl -sSL https://resource.1panel.pro/v2/quick_start.sh)"'
     echo "装好后到面板「应用商店」安装 OpenResty，再重新运行本脚本。"
@@ -191,7 +191,8 @@ import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 vs = []
 for r in d.get("releases", []):
-    vs += r.get("upstream", [])
+    if r.get("status", "published") == "published":
+        vs += r.get("upstream", [])
 print(" ".join(sorted(set(vs))))
 PYX
 )" || supported=""

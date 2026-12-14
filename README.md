@@ -1,6 +1,7 @@
 # 1Panel Mod
 
-> 给 **1Panel v2.5.1 社区版** 补上官方付费版才有的 WAF / 网站监控功能。
+> 给 **1Panel 社区版** 补上官方付费版才有的 WAF / 网站监控功能。
+> 主线跟随官方 `release-2.6.0`；已发布并冻结的 `v2.5.1` 由 `v2.5.1-mod.1` 产物继续提供。
 > 本项目是**非官方补丁**，不属于 1Panel 官方发行版，与 1Panel 团队无关。
 
 补丁只以「新增文件 + 覆盖少量前端文件」的方式工作，不改动 1Panel 的业务逻辑；
@@ -37,7 +38,7 @@
 
 **前提（两步走，本补丁不提供全新安装）**：
 
-1. 先用官方脚本安装 1Panel v2.5.1 社区版：
+1. 先用官方脚本安装 1Panel 社区版（版本需与 `SUPPORTED.json` 里已发布条目匹配）：
    `bash -c "$(curl -sSL https://resource.1panel.pro/v2/quick_start.sh)"`
 2. 到面板「应用商店」安装 **OpenResty**（WAF 数据与城市补丁都在它的挂载卷里）。
 3. 以 root 执行下面的一键命令。
@@ -76,7 +77,7 @@ Mod Release（索引不可用则按 `<官方版本>-mod.*` 前缀扫描 Releases
 
 ```bash
 # 指定 Mod Release tag（不指定则按本机 1Panel 版本自动选）
-curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.5.1-mod.1
+curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.0-mod.1
 
 # 安装时同时启用城市级地区限制补丁
 curl -fsSL .../quick_start.sh | sudo bash -s -- --with-city
@@ -101,9 +102,9 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 ### 手动安装
 
 1. 在 [Releases](https://github.com/crossgg/1panel-mod/releases) 下载
-   `1panel-waf-v2.5.1-linux-<amd64|arm64>.tar.gz` 与同名 `.SHA256SUMS`。
+   `1panel-waf-<官方版本>-linux-<amd64|arm64>.tar.gz` 与同名 `.SHA256SUMS`。
 2. 解压并校验：`sha256sum -c SHA256SUMS`。
-   > 不同 Mod 版本的产物文件名相同（都基于上游 `v2.5.1`），请从对应版本的 Release 页下载。
+   > 不同 Mod 版本的产物文件名相同（按上游版本命名），请从对应版本的 Release 页下载。
 3. `sudo bash install.sh`。
 
 `install.sh` 支持 `--rollback`、`--uninstall`、`--force`、`--no-lua`、`--no-menu`；所有写操作先备份到
@@ -123,7 +124,7 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 |---|---|---|
 | 下载器 | `quick_start.sh`（resource.1panel.pro） | `quick_start.sh`（GitHub Releases，含加速镜像回退） |
 | 产物内安装器 | `install.sh`：全新安装 + 覆盖升级 | `install.sh`：**只做覆盖**（备份二进制、菜单注入、日志默认值、可选 Lua 补丁） |
-| 版本守卫 | 无（装最新即可） | 只在 `install.sh` 做一次 v2.5.1 检查 |
+| 版本守卫 | 无（装最新即可） | `install.sh` 从产物内 `SUPPORTED.json` 读支持列表做守卫 |
 | 登录信息 | 全新安装时打印 | 沿用官方结果，完成后提示 `1pctl user-info` |
 
 两个脚本**不重复**：下载器负责找资产/校验/解压，安装器负责替换/回滚/卸载。
@@ -132,7 +133,8 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 
 | 项 | 要求 |
 |---|---|
-| 面板 | 1Panel **v2.5.1** 社区版（补丁针对该版本验证，其他版本会被安装脚本拒绝） |
+| 面板 | 1Panel 社区版，版本需在 `SUPPORTED.json` 已发布条目内（当前 `v2.6.0` 主线 / `v2.5.1` 已冻结） |
+| OpenResty | 应用商店版本 `1.31.9.1-2-1-noble`（挂载卷与 `waf.conf` 结构已核对兼容） |
 | 系统 | Linux，`systemd`，x86_64 或 aarch64 |
 | 权限 | root |
 | 工具 | `curl`、`tar`、`sha256sum`、`python3`、`1pctl` |
@@ -143,16 +145,18 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 
 ## 版本、Tag 与上游升级
 
-- **Tag 规则**：`v<官方版本>-mod.<序号>`，例如首个 Release `v2.5.1-mod.1`。
+- **Tag 规则**：`v<官方版本>-mod.<序号>`，例如 `v2.6.0-mod.1`；首个 Release 是已冻结的 `v2.5.1-mod.1`。
   tag 名本身编码了官方基线，`MOD_VERSION` 与 Release tag **永远是同一个值**（CI 的 `meta` job 统一计算）。
-- **`SUPPORTED.json`**（仓库根，产物包内也有一份）是「官方版本 → Mod 版本 / 架构 / Go / Node」索引。
+- **`SUPPORTED.json`**（仓库根，产物包内也有一份）是「官方版本 → Mod 版本 / 架构 / Go / Node / OpenResty」索引。
+  每条有 `status`，`pending` 表示代码已支持但 Release 未发布，脚本会跳过，发版时改为 `published`。
   `quick_start.sh`、`install.sh` 的守卫、面板「Mod 更新」三处都按它匹配本机版本；
   索引不可用时会按 tag 前缀回退扫描 Releases，所以忘了更新索引也不会装错，只少了明确的支持列表。
 - **分支策略**：`main` 单主线跟随最新官方基线，旧基线用 tag 冻结（装对应 tag 的产物即可）。
-  只有需要同时维护两个结构差异很大的官方版本时才开 `support/v2.5.x` 长期分支。
-- 官方发新版时：clone 新 tag → `tools/check_upstream.sh <源码> <tag>` 看 BLOCK/WARN/OK →
-  重新合并 3 个覆盖文件 → 更新 `SUPPORTED.json`、`patch/manifest.yaml`、CI 默认 `upstream_tag`、
-  两个脚本的默认版本与文档 → 构建回归 → 打 `v2.5.2-mod.1`。完整 SOP 见 `AGENTS.md`。
+  只有需要同时维护两个结构差异很大的官方版本时才开 `support/<基线>` 长期分支。
+- 官方发新版时：clone 新分支/tag → `tools/check_upstream.sh <源码> <tag>` 看 BLOCK/WARN/OK →
+  从新版重新取 3 个覆盖文件基线并合并注入 → 更新 `SUPPORTED.json`、`patch/manifest.yaml`、
+  CI 默认 `upstream_tag`、两个脚本的默认版本与文档 → 构建回归 → 打 `<新版本>-mod.1`。
+  完整 SOP 见 `AGENTS.md`。
 - `check_upstream.sh` 只能做**自动体检 + 报告**；覆盖文件被官方重写时必须人工/AI 重新合并，
   因此不会自动出包，也没有任何定时轮询。
 
@@ -167,7 +171,7 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 - **Mod 版**：「关于 → Mod 更新」并列显示。**只在点击「检查更新」时**才请求
   `https://api.github.com/repos/crossgg/1panel-mod/releases/latest`，页面加载时只读本地版本文件，
   没有任何定时轮询。Mod 版**不在面板内自动升级**，弹窗给出 Release 页链接与 `sudo bash install.sh` 提示。
-- 当前 Mod 版本记录在 `/opt/1panel/1panel-mod/VERSION`（形如 `v2.5.1-mod.<n>`）。
+- 当前 Mod 版本记录在 `/opt/1panel/1panel-mod/VERSION`（形如 `v2.6.0-mod.<n>`）。
 
 ---
 
@@ -224,17 +228,17 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 `.github/workflows/build.yml`，`workflow_dispatch` 手动触发或推 `waf-v*` tag 触发，**不设任何定时任务**：
 
 ```
-checkout 官方 1Panel v2.5.1 → patch/apply.sh → npm ci → npm run build:pro
+checkout 官方 1Panel `release-2.6.0` → patch/apply.sh → npm ci → npm run build:pro
 → CGO_ENABLED=0 交叉编译 agent/core（amd64 + arm64）→ 打包 + SHA256 → 发布 Release
 ```
 
-可填 `upstream_tag`（默认 `v2.5.1`）、`mod_version`（留空自动生成 `v2.5.1-mod.<run_number>`）、
+可填 `upstream_tag`（默认 `v2.6.0`）、`mod_version`（留空自动生成 `<upstream>-mod.<N+1>`）、
 `create_release`。Release 会附带 `patch-source.tar.gz` 作为对应源码。
 
 ### 本地构建
 
 ```bash
-git clone --depth 1 --branch v2.5.1 https://github.com/1Panel-dev/1Panel.git 1panel-src
+git clone --depth 1 --branch release-2.6.0 https://github.com/1Panel-dev/1Panel.git 1panel-src
 bash patch/apply.sh ./1panel-src
 cd 1panel-src/frontend && npm ci && npm run build:pro
 # 然后分别编译 agent 与 core（见 tools/dev/build.sh）

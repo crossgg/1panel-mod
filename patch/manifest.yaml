@@ -7,7 +7,7 @@
 version: 1
 upstream:
   repo: 1Panel-dev/1Panel
-  tag: v2.5.1
+  tag: v2.6.0
   go: "1.27.3"
   node: "22"
   edition: community

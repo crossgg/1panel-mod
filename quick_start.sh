@@ -2,7 +2,7 @@
 # 1Panel Mod —— 一键安装 / 回滚
 #
 #   curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash
-#   curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.5.1-mod.1
+#   curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.0-mod.1
 #   curl -fsSL .../quick_start.sh | sudo bash -s -- --mirror https://v4.gh-proxy.org/
 #   sudo bash /opt/1panel-mod/current/install.sh --rollback
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 REPO="${REPO:-crossgg/1panel-mod}"
 BASE_DIR="/opt/1panel-mod"
 API_BASE="https://api.github.com/repos/${REPO}"
-UPSTREAM_TAG="v2.5.1"
+UPSTREAM_TAG="v2.6.0"
 
 VERSION=""
 MIRROR=""
@@ -136,7 +136,8 @@ if [[ -z "$MOD_TAG" ]]; then
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 want = sys.argv[2]
-c = [r for r in d.get("releases", []) if want in r.get("upstream", [])]
+c = [r for r in d.get("releases", [])
+      if want in r.get("upstream", []) and r.get("status", "published") == "published"]
 def k(r):
     p = r.get("mod", "").split("-mod.")
     return (p[0], int(p[1]) if len(p) > 1 and p[1].isdigit() else 0)

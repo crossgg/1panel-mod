@@ -1,7 +1,7 @@
 # AGENTS.md — AI / 维护者速读指南
 
 > 给 AI 助手和后续维护者：**动代码前先读本文件 + `patch/manifest.yaml`**。
-> 本仓库是 1Panel v2.5.1 社区版的**非官方功能补丁**，产物是重新编译的
+> 本仓库是 1Panel 社区版的**非官方功能补丁**（主线跟随官方 `release-2.6.0`），产物是重新编译的
 > `1panel-core` / `1panel-agent` 两个二进制。
 
 ---
@@ -12,7 +12,8 @@
 覆盖 3 个前端文件 + 覆盖 1 个 go.mod 依赖**」的方式，把功能补进官方源码树，
 再用 CI 重新编译出可分发的二进制。不触碰任何授权校验逻辑。
 
-- 上游：`1Panel-dev/1Panel` tag `v2.5.1`（GPL-3.0，全文见仓库根 `LICENSE`）
+- 上游：`1Panel-dev/1Panel` 分支 `release-2.6.0`（GPL-3.0，全文见仓库根 `LICENSE`）；
+  已冻结的旧基线 `v2.5.1` 由 tag `v2.5.1-mod.1` 的产物提供
 - 编译环境：Go `1.27.3`、Node `22`、`CGO_ENABLED=0`、Vite `build:pro`
 - 目标平台：`linux/amd64`、`linux/arm64`（CI matrix 并行，两个都成功才发布）
 - **Tag 规则**：`v<官方版本>-mod.<N>`；`main` 单主线，旧基线靠 tag 冻结，不轻易开 branch

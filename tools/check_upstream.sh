@@ -27,7 +27,7 @@ python3 - "$SRC" "$NEW_TAG" "$ROOT" "$MANIFEST" <<'PY'
 import os, re, sys
 
 src, new_tag, root, manifest = sys.argv[1:5]
-BASE_TAG = "v2.5.1"
+BASE_TAG = "v2.6.0"
 
 # 极简 manifest 解析（固定缩进格式，不依赖 PyYAML）
 entries = []
