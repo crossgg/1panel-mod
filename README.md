@@ -244,7 +244,7 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 
 ## IP 库与加速源
 
-- 默认**直连优先、失败自动回退**内置镜像（顺序按实测连通性：`v4.gh-proxy.org` → `gh-proxy.com` →
+- 默认**直连优先、失败自动回退**内置镜像（顺序按实测连通性：`gh-proxy.org` → `gh-proxy.com` →
   `ghfast.top` → `ghproxy.net`）。
 - 下载弹窗可勾选「使用加速源」，选择预设或填写自定义镜像（支持前缀式 `https://xxx/` 和
   模板式 `https://xxx/fetch?u={url}`）。

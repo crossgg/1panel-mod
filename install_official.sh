@@ -121,7 +121,7 @@ resolve_supported() {
     local tmp
     tmp="$(mktemp /tmp/1panel-sup.XXXXXX)"
     local urls=("https://raw.githubusercontent.com/${REPO}/main/SUPPORTED.json")
-    urls+=("https://v4.gh-proxy.org/https://raw.githubusercontent.com/${REPO}/main/SUPPORTED.json")
+    urls+=("https://gh-proxy.org/https://raw.githubusercontent.com/${REPO}/main/SUPPORTED.json")
     urls+=("https://gh-proxy.com/https://raw.githubusercontent.com/${REPO}/main/SUPPORTED.json")
     local u
     for u in "${urls[@]}"; do

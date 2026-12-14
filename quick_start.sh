@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash
 #   curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.0-mod.1
-#   curl -fsSL .../quick_start.sh | sudo bash -s -- --mirror https://v4.gh-proxy.org/
+#   curl -fsSL .../quick_start.sh | sudo bash -s -- --mirror https://gh-proxy.org/
 #   sudo bash /opt/1panel-mod/current/install.sh --rollback
 #
 # 流程：检测系统与面板版本 → 查 Release → 下载对应架构产物 → 校验 SHA256
@@ -23,7 +23,7 @@ AUTO_MIRROR=1
 ACTION="install"
 INSTALL_ARGS=()
 MIRRORS=(
-    "https://v4.gh-proxy.org/"
+    "https://gh-proxy.org/"
     "https://gh-proxy.com/"
     "https://ghfast.top/"
     "https://ghproxy.net/"
