@@ -38,8 +38,17 @@
 
 **前提（两步走，本补丁不提供全新安装）**：
 
-1. 先用官方脚本安装 1Panel 社区版（版本需与 `SUPPORTED.json` 里已发布条目匹配）：
-   `bash -c "$(curl -sSL https://resource.1panel.pro/v2/quick_start.sh)"`
+1. 先用官方包安装 1Panel 社区版，**版本必须与 `SUPPORTED.json` 里已发布条目匹配**。
+   官方 `quick_start.sh` 只能装 latest（没有版本参数），官方一发新版就会把面板顶到 Mod 跟不上的版本，
+   所以这里用本仓库的版本化安装器代替它：
+
+   ```bash
+   # 自动装「Mod 已发布支持的最高官方版本」（已装的机器加 --keep-data 只换二进制、数据全保留）
+   curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto
+
+   # 或明确指定
+   curl -fsSL .../install_official.sh | sudo bash -s -- --version v2.6.0
+   ```
 2. 到面板「应用商店」安装 **OpenResty**（WAF 数据与城市补丁都在它的挂载卷里）。
 3. 以 root 执行下面的一键命令。
 
@@ -122,12 +131,37 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 
 | 层 | 官方 | 本仓库 |
 |---|---|---|
+| 官方版本安装器 | `quick_start.sh`（只能装 latest） | `install_official.sh`（`--version` / `--auto` / `--keep-data` / `--fresh`） |
 | 下载器 | `quick_start.sh`（resource.1panel.pro） | `quick_start.sh`（GitHub Releases，含加速镜像回退） |
 | 产物内安装器 | `install.sh`：全新安装 + 覆盖升级 | `install.sh`：**只做覆盖**（备份二进制、菜单注入、日志默认值、可选 Lua 补丁） |
 | 版本守卫 | 无（装最新即可） | `install.sh` 从产物内 `SUPPORTED.json` 读支持列表做守卫 |
 | 登录信息 | 全新安装时打印 | 沿用官方结果，完成后提示 `1pctl user-info` |
 
 两个脚本**不重复**：下载器负责找资产/校验/解压，安装器负责替换/回滚/卸载。
+
+### 为什么要自己带一个官方安装器
+
+官方 `quick_start.sh` 的版本号写死成 `VERSION=$(curl -s .../${INSTALL_MODE}/latest)`，
+参数和环境变量都改不动；官方发新版、Mod 还没跟上时，一键脚本会把面板装到 Mod 不支持的新版本上，
+接着 Mod 的版本守卫会拒绝安装 —— 这不是 bug，是设计（不同官方版本的补丁不通用）。
+
+`install_official.sh` 只做一件事：**按 Mod 支持的官方版本去装官方包**。它下载的是官方公开包、
+校验的是官方 `checksums.txt`，不改官方产物内容：
+
+```bash
+sudo bash install_official.sh --auto                 # 读 SUPPORTED.json 的 published 条目，取最高官方版本
+sudo bash install_official.sh --version v2.6.0       # 指定版本
+sudo bash install_official.sh --version v2.6.0 --mode dev   # 走 dev 通道（会带 alpha，慎用）
+sudo bash install_official.sh --version v2.6.0 --keep-data  # 已装：只换 core/agent，数据全保留
+sudo bash install_official.sh --version v2.6.0 --dry-run    # 只下载校验，不动系统
+```
+
+- **未安装**：解压 → 写 `.selected_edition` → 调官方 `install.sh -y`（可透传 `--port/--entrance/--username/--password`）。
+- **已安装（`--keep-data`）**：官方 `install.sh` 会因为 `which 1panel` 直接退出，所以改走面板内升级的等价步骤：
+  备份 → 换 `1panel-core`/`1panel-agent`（含 `lang/`、`GeoIP.mmdb`）→ 启动（数据库自动迁移）→
+  校正 `core.db`/`agent.db` 的 `SystemVersion`。db/conf/网站/应用数据都不动。
+- **已安装（`--fresh`）**：先 `1pctl uninstall`（默认保留 `/opt/1panel`，`--wipe-data` 才删）再全新装。
+- 默认**拒绝降级**，确实要降需显式 `--allow-downgrade`。
 
 ## 前置条件
 
@@ -296,6 +330,14 @@ A：镜像自带的 `global.json` / `monitor.json` 里这两个字段在社区�
 **Q：官方升级了 1Panel 怎么办？**
 A：官方二进制会覆盖补丁。请下载与本仓库对应新官方版本的产物（或重新构建），再运行 `install.sh`。
 安装脚本有版本守卫，版本不匹配会拒绝安装。
+
+**Q：`1pctl version` 显示「模式: dev」，面板老是提示升级到 `v2.6.1-alpha.1`？**
+A：面板的升级通道由**编译进二进制的 `mode`** 决定（`base.mode`，运行期改任何 `app.yaml` 都无效）：
+`dev` 只读 `${RepoURL}/stable|dev/latest` 里的 dev 通道，而当前 dev 通道已到 `v2.6.1-alpha.1`，
+`stable` 通道仍停在 `v2.6.0`。自家源码编译（tag 源码默认 `mode: dev`）容易踩这个坑，
+CI 已内置 "Force stable build mode" 步骤修正。已经变 dev 的机器，用官方 **stable** 同版本包
+换回 `1panel-core`/`1panel-agent` 即可回到 stable 通道；不要点面板里的升级按钮，
+否则会被换成 dev 通道的 alpha 包。
 
 **Q：这是破解 / 绕过授权吗？**
 A：不是。项目只是基于 1Panel 开源代码（GPL-3.0）重新编译并新增自有功能，不触碰任何授权校验逻辑，

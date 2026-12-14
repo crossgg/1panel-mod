@@ -205,7 +205,9 @@ fi
 if [[ $FORCE -eq 0 ]] && command -v 1pctl >/dev/null 2>&1; then
     cur="$(1pctl version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
     if [[ -n "$cur" ]] && ! grep -qw -- "$cur" <<<"$supported"; then
-        die "面板版本 $cur 不在本产物支持范围（支持：$supported）；请下载对应版本的 Release，或加 --force 强制安装（不建议）"
+        die "面板版本 $cur 不在本产物支持范围（支持：$supported）。请下载对应版本的 Release，或用官方安装器把面板对齐：
+  curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto --keep-data
+（--force 可强制安装，但跨版本补丁不保证可用，不建议）"
     fi
     [[ -n "$cur" ]] && log "版本检查通过：$cur（支持：$supported）"
 fi
@@ -254,6 +256,13 @@ sleep 3
 systemctl is-active 1panel-agent >/dev/null || die "1panel-agent 未启动"
 systemctl is-active 1panel-core  >/dev/null || die "1panel-core 未启动"
 log "二进制已替换，服务已启动"
+
+# mode 由 //go:embed 编进二进制。dev 模式下面板升级检测只读 dev 通道（当前为 2.6.x-alpha），
+# 会把用户推向 alpha 包；发现就明确提示，别让人误点升级按钮。
+if grep -aqm1 'mode: dev' "$CORE_BIN" 2>/dev/null; then
+    warn "本产物是 dev 模式构建：面板「关于 → 更新」会只查 dev 通道（可能提示 2.6.x-alpha）。"
+    warn "不要点面板内的官方升级；需要 stable 通道请换用官方 stable 同版本二进制或重新构建。"
+fi
 
 # Mod 版本标识：面板「Mod 更新」读取它作为当前版本
 if [[ -f "$DIR/MOD_VERSION" ]]; then

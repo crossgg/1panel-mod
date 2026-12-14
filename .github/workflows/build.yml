@@ -116,6 +116,19 @@ jobs:
           echo "--- patched files ---"
           git -C src status --short | head -40 || true
 
+      - name: Force stable build mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 官方发布包内置 mode: stable（实测 stable/v2.6.0 的 1panel-core 含 "mode: stable"），
+          # 而 tag 源码默认 mode: dev。mode 由 //go:embed 编进二进制、运行期无法改：
+          # dev 模式下面板升级检测只读 ${RepoURL}/dev/latest，会把面板推向 2.6.x-alpha。
+          # 不修正 = 装了 Mod 的面板被永久打进 dev 通道。
+          for f in src/core/cmd/server/conf/app.yaml src/agent/cmd/server/conf/app.yaml; do
+            sed -i 's/^  mode: dev$/  mode: stable/' "$f"
+            grep -n '^  mode:' "$f"
+          done
+
       - name: Install frontend dependencies
         working-directory: src/frontend
         run: npm ci --no-audit --no-fund

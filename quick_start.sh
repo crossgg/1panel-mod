@@ -163,7 +163,10 @@ PYX
     fi
 fi
 if [[ -z "$MOD_TAG" ]]; then
-    die "当前 1Panel ${PANEL_VER} 暂无对应的 Mod 版本。请查看 https://github.com/${REPO}/releases，或用 --version <tag> 指定"
+    die "当前 1Panel ${PANEL_VER} 暂无对应的 Mod 产物（https://github.com/${REPO}/releases）。
+  · 用官方安装器把面板对齐到 Mod 支持的版本（数据全保留，加 --keep-data）：
+      curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install_official.sh | sudo bash -s -- --auto --keep-data
+  · 或用 --version <tag> 指定 Mod 版本"
 fi
 log "选用 Mod 版本：${MOD_TAG}"
 

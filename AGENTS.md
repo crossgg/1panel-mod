@@ -30,6 +30,7 @@
 ├── AGENTS.md                     本文件（AI 速读）
 ├── SUPPORTED.json                ★ 官方版本 → Mod 版本 / 架构 索引（三处脚本共用）
 ├── quick_start.sh                下载器：按本机版本选 Release → 校验 → 解压 → 调 install.sh
+├── install_official.sh           官方包版本化安装器：--version/--auto/--keep-data/--fresh
 ├── install.sh                    产物内安装器：备份 → 换二进制 → 菜单 → 回滚
 ├── docs/                         界面截图
 ├── patch/                        ★ 补丁本体（apply.sh 的相对根）
@@ -138,16 +139,24 @@
 14. **同名官方函数/变量**：新增 Go 文件前先 `grep` 同包已有符号。
 15. **前端覆盖文件**：`about/index.vue`、`upgrade/index.vue`、`echarts.ts`
     都是覆盖官方版，`--remove` 必须还原而不是删除。
+16. **`mode` 是编译期注入的**：`core|agent /cmd/server/conf/app.yaml` 在 tag 源码里是
+    `mode: dev`，官方发布包是 `mode: stable`（`grep -a 'mode: stable' /usr/local/bin/1panel-core` 可验）。
+    自编译若不 sed，装完 Mod 的面板升级检测只读 `${RepoURL()}/dev/latest`，会把用户
+    推向 `v2.6.1-alpha.1` 这类 dev 包；`1pctl version` 的「模式」一栏读的也是内嵌值，
+    改磁盘上任何 app.yaml 都无效。CI 已有 "Force stable build mode" 步骤，本地构建别漏。
+    用户反馈「官方会装 2.6.1」多由此引起——面板是 dev 模式，`stable/latest` 仍是 v2.6.0。
 
 ---
 
 ## 5. 安装 / 更新 / 城市补丁的心智模型
 
-- **两层脚本**（和官方一致）：`quick_start.sh` 是下载器，`install.sh` 在 Release 产物内。
-  二者**不重复**；版本守卫只在 `install.sh` 做。
-- **不做全新安装**：机器上没有 `1panel-core`/`1panel-agent` 时，脚本打印官方
-  `quick_start.sh` 命令后退出。正确顺序：官方装 1Panel → 应用商店装 OpenResty →
-  跑本仓库一键脚本。端口/账号/密码/安全入口全部沿用官方安装结果，我们**不生成也不改**。
+- **三层脚本**：`install_official.sh`（把官方 1Panel 装成指定版本，因为官方 `quick_start.sh`
+  的 `VERSION` 写死成 latest、无参数）→ `quick_start.sh`（下载 Mod 产物）→ 产物内 `install.sh`
+  （覆盖二进制）。三者**不重复**；Mod 的版本守卫只在 `install.sh` 做。
+- **不做全新安装（Mod 侧）**：机器上没有 `1panel-core`/`1panel-agent` 时，`quick_start.sh` 打印
+  官方命令后退出。正确顺序：`install_official.sh` 装 1Panel（或 `--keep-data` 对齐版本）
+  → 应用商店装 OpenResty → 跑本仓库一键脚本。端口/账号/密码/安全入口全部沿用官方安装结果，
+  我们**不生成也不改**。
 - **城市补丁默认不启用**：`install.sh` 在 TTY 询问 `y/N`，管道场景默认跳过，
   显式 `--with-city` 才写；`install.sh --with-city` 可事后补打。
   面板「全局设置 → 地区访问限制」有三步状态卡（OpenResty / Lua 补丁 / GeoIP city）
@@ -165,6 +174,12 @@
 # 应用补丁
 bash patch/apply.sh /path/to/1Panel
 bash patch/apply.sh /path/to/1Panel --remove      # 还原（覆盖文件从 .wafbak 恢复）
+
+# 关键：把编译期的 mode 从 dev 改成 stable（CI 里由 "Force stable build mode" 步骤做）
+# mode 由 //go:embed 编进二进制，装完才知道；留 dev 会把面板锁死进 dev 升级通道
+sed -i 's/^  mode: dev$/  mode: stable/' \
+    /path/to/1Panel/core/cmd/server/conf/app.yaml \
+    /path/to/1Panel/agent/cmd/server/conf/app.yaml
 
 # 本地构建（Linux，Go 1.27.3 / Node 22）
 cd /path/to/1Panel/frontend && npm ci && rm -rf ../core/cmd/server/web/assets && npm run build:pro

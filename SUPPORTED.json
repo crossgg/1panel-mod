@@ -32,7 +32,7 @@
       "go": "1.27.3",
       "node": "22",
       "openresty": "1.31.9.1-2-1-noble",
-      "status": "pending",
+      "status": "published",
       "assets": {
         "amd64": "1panel-waf-v2.6.0-linux-amd64.tar.gz",
         "arm64": "1panel-waf-v2.6.0-linux-arm64.tar.gz"
