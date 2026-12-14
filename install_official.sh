@@ -254,6 +254,29 @@ do_install() {
     ( cd "$SRC" && bash ./install.sh -y ${PASS_ARGS[@]+"${PASS_ARGS[@]}"} )
 }
 
+# SystemVersion 由官方升级流程（upgrade.go）写入；换二进制不走那条路，必须自己校正
+set_system_version() {
+    local ver="$1"
+    if ! command -v python3 >/dev/null 2>&1; then
+        warn "没有 python3，跳过 SystemVersion 校正（面板版本号可能仍显示旧值）"
+        return 0
+    fi
+    python3 - "$BASE_DIR" "$ver" <<'PYSQL' || warn "SystemVersion 校正失败，可手工改 settings 表"
+import os, sqlite3, sys
+base, ver = sys.argv[1], sys.argv[2]
+for db in (os.path.join(base, "1panel/db/core.db"), os.path.join(base, "1panel/db/agent.db")):
+    if not os.path.isfile(db):
+        continue
+    try:
+        con = sqlite3.connect(db)
+        con.execute("update settings set value=? where key='SystemVersion'", (ver,))
+        con.commit(); con.close()
+        print("  SystemVersion -> %s (%s)" % (ver, db))
+    except Exception as e:
+        print("  skip %s: %s" % (db, e))
+PYSQL
+}
+
 # ---------------------------------------------------------------- 换二进制（保留数据）
 do_keep_data() {
     backup_installed
@@ -269,6 +292,10 @@ do_keep_data() {
     if [[ -f "$SRC/GeoIP.mmdb" && -d "$BASE_DIR/1panel/geo" ]]; then
         cp -a "$SRC/GeoIP.mmdb" "$BASE_DIR/1panel/geo/GeoIP.mmdb"
     fi
+    # 必须在**启动之前**写 SystemVersion：core/agent 退出时会把内存里的版本号回写 settings，
+    # 「先启动、后改库」会被下一次 stop 覆盖（实测：2.5.1 把刚写入的 2.6.0 顶掉了）。
+    set_system_version "$VERSION"
+
     log "启动服务（新 core 会自行完成数据库迁移）"
     systemctl start 1panel-agent 2>/dev/null || true
     sleep 3
@@ -277,24 +304,14 @@ do_keep_data() {
     systemctl is-active 1panel-agent >/dev/null || warn "1panel-agent 未运行，请查 journalctl -u 1panel-agent"
     systemctl is-active 1panel-core  >/dev/null || warn "1panel-core 未运行，请查 journalctl -u 1panel-core"
 
-    # SystemVersion 由官方升级流程写入；换二进制不走那条路，必须自己校正，否则面板仍显示旧版本
-    if command -v python3 >/dev/null 2>&1; then
-        python3 - "$BASE_DIR" "$VERSION" <<'PY' || warn "SystemVersion 校正失败，可手工改 settings 表"
-import os, sqlite3, sys
-base, ver = sys.argv[1], sys.argv[2]
-for db in (os.path.join(base, "1panel/db/core.db"), os.path.join(base, "1panel/db/agent.db")):
-    if not os.path.isfile(db):
-        continue
-    try:
-        con = sqlite3.connect(db)
-        con.execute("update settings set value=? where key='SystemVersion'", (ver,))
-        con.commit(); con.close()
-        print("  SystemVersion -> %s (%s)" % (ver, db))
-    except Exception as e:
-        print("  skip %s: %s" % (db, e))
-PY
-    else
-        warn "没有 python3，跳过 SystemVersion 校正（面板版本号可能仍显示旧值）"
+    # 启动后复核：迁移或缓存回写可能改掉版本号，发现不一致再改一次并重启 core
+    local cur=""
+    cur="$(1pctl version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
+    if [[ -n "$cur" && "$cur" != "$VERSION" ]]; then
+        warn "启动后 SystemVersion 被改写为 ${cur}，二次校正"
+        set_system_version "$VERSION"
+        systemctl restart 1panel-core 2>/dev/null || true
+        sleep 5
     fi
 }
 
