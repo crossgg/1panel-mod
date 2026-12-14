@@ -145,6 +145,13 @@
     推向 `v2.6.1-alpha.1` 这类 dev 包；`1pctl version` 的「模式」一栏读的也是内嵌值，
     改磁盘上任何 app.yaml 都无效。CI 已有 "Force stable build mode" 步骤，本地构建别漏。
     用户反馈「官方会装 2.6.1」多由此引起——面板是 dev 模式，`stable/latest` 仍是 v2.6.0。
+17. **stable 模式下「面板版本号」来自 `/usr/local/bin/1pctl` 的 `ORIGINAL_VERSION`**：
+    上游 `core/init/viper/viper.go` 只有 `mode == "dev"` 且 `/opt/1panel/conf/app.yaml` 存在时才读 yaml，
+    否则 `version = ctl_conf.Load("ORIGINAL_VERSION")`；随后 `core/init/hook/hook.go` 的 `Init()`
+    会用 `CONF.Base.Version` 强制覆盖 `settings.SystemVersion`。
+    所以「只换 core/agent 二进制」的换版本方式（`install_official.sh --keep-data`）**必须同时**
+    `sed ORIGINAL_VERSION`，否则每次启动都会把版本号改回旧值（实测 v2.5.1 反复吃掉 v2.6.0，
+    且 DB 里怎么改都没用）。官方包自带正确的 `ORIGINAL_VERSION`，所以官方全新装/升级没这个坑。
 
 ---
 

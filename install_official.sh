@@ -254,6 +254,24 @@ do_install() {
     ( cd "$SRC" && bash ./install.sh -y ${PASS_ARGS[@]+"${PASS_ARGS[@]}"} )
 }
 
+# stable 模式下 core 的版本号来自 /usr/local/bin/1pctl 的 ORIGINAL_VERSION
+# （见上游 core/init/viper/viper.go：只有 mode=dev 才读 /opt/1panel/conf/app.yaml）。
+# --keep-data 故意不替换 1pctl，所以必须改这一行；否则 core 启动时 init/hook 会把
+# settings.SystemVersion 强制改回 1pctl 里的旧版本号（实测 v2.5.1 反复覆盖 v2.6.0）。
+set_ctl_version() {
+    local ver="$1"
+    if [[ ! -f "$PCTL_BIN" ]]; then
+        warn "找不到 ${PCTL_BIN}，跳过 ORIGINAL_VERSION 同步"
+        return 0
+    fi
+    if grep -q '^ORIGINAL_VERSION=' "$PCTL_BIN"; then
+        sed -i "s/^ORIGINAL_VERSION=.*/ORIGINAL_VERSION=${ver}/" "$PCTL_BIN"
+        log "1pctl ORIGINAL_VERSION -> ${ver}"
+    else
+        warn "${PCTL_BIN} 里没有 ORIGINAL_VERSION，跳过"
+    fi
+}
+
 # SystemVersion 由官方升级流程（upgrade.go）写入；换二进制不走那条路，必须自己校正
 set_system_version() {
     local ver="$1"
@@ -292,8 +310,9 @@ do_keep_data() {
     if [[ -f "$SRC/GeoIP.mmdb" && -d "$BASE_DIR/1panel/geo" ]]; then
         cp -a "$SRC/GeoIP.mmdb" "$BASE_DIR/1panel/geo/GeoIP.mmdb"
     fi
-    # 必须在**启动之前**写 SystemVersion：core/agent 退出时会把内存里的版本号回写 settings，
-    # 「先启动、后改库」会被下一次 stop 覆盖（实测：2.5.1 把刚写入的 2.6.0 顶掉了）。
+    # 顺序很重要：1pctl 的 ORIGINAL_VERSION 与 DB 的 SystemVersion 都要在**启动之前**改好，
+    # 否则 core 启动时 hook.Init() 会用 ORIGINAL_VERSION 覆盖 settings.SystemVersion。
+    set_ctl_version "$VERSION"
     set_system_version "$VERSION"
 
     log "启动服务（新 core 会自行完成数据库迁移）"
@@ -308,7 +327,8 @@ do_keep_data() {
     local cur=""
     cur="$(1pctl version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
     if [[ -n "$cur" && "$cur" != "$VERSION" ]]; then
-        warn "启动后 SystemVersion 被改写为 ${cur}，二次校正"
+        warn "启动后版本号为 ${cur}（期望 ${VERSION}）：多为 1pctl 的 ORIGINAL_VERSION 陈旧，二次校正"
+        set_ctl_version "$VERSION"
         set_system_version "$VERSION"
         systemctl restart 1panel-core 2>/dev/null || true
         sleep 5
