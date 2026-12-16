@@ -1,7 +1,7 @@
 # 1Panel Mod
 
 > 给 **1Panel 社区版** 补上官方付费版才有的 WAF / 网站监控功能。
-> 主线跟随官方 `release-2.6.0`；已发布并冻结的 `v2.5.1` 由 `v2.5.1-mod.1` 产物继续提供。
+> 主线跟随官方 `release-2.6.1`；`v2.6.0`、`v2.5.1` 由各自 tag 的产物继续提供。
 > 本项目是**非官方补丁**，不属于 1Panel 官方发行版，与 1Panel 团队无关。
 
 补丁只以「新增文件 + 覆盖少量前端文件」的方式工作，不改动 1Panel 的业务逻辑；
@@ -47,7 +47,7 @@
    curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto
    
    # 或明确指定
-   curl -fsSL .../install_official.sh | sudo bash -s -- --version v2.6.0
+   curl -fsSL .../install_official.sh | sudo bash -s -- --version v2.6.1
    ```
 2. 到面板「应用商店」安装 **OpenResty**（WAF 数据与城市补丁都在它的挂载卷里）。
 3. 以 root 执行下面的一键命令。
@@ -86,7 +86,7 @@ Mod Release（索引不可用则按 `<官方版本>-mod.*` 前缀扫描 Releases
 
 ```bash
 # 指定 Mod Release tag（不指定则按本机 1Panel 版本自动选）
-curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.0-mod.1
+curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.1-mod.1
 
 # 安装时同时启用城市级地区限制补丁
 curl -fsSL .../quick_start.sh | sudo bash -s -- --with-city
@@ -150,10 +150,10 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 
 ```bash
 sudo bash install_official.sh --auto                 # 读 SUPPORTED.json 的 published 条目，取最高官方版本
-sudo bash install_official.sh --version v2.6.0       # 指定版本
-sudo bash install_official.sh --version v2.6.0 --mode dev   # 走 dev 通道（会带 alpha，慎用）
-sudo bash install_official.sh --version v2.6.0 --keep-data  # 已装：只换 core/agent，数据全保留
-sudo bash install_official.sh --version v2.6.0 --dry-run    # 只下载校验，不动系统
+sudo bash install_official.sh --version v2.6.1       # 指定版本
+sudo bash install_official.sh --version v2.6.1 --mode dev   # 走 dev 通道（会带 alpha，慎用）
+sudo bash install_official.sh --version v2.6.1 --keep-data  # 已装：只换 core/agent，数据全保留
+sudo bash install_official.sh --version v2.6.1 --dry-run    # 只下载校验，不动系统
 ```
 
 - **未安装**：解压 → 写 `.selected_edition` → 调官方 `install.sh -y`（可透传 `--port/--entrance/--username/--password`）。
@@ -167,7 +167,7 @@ sudo bash install_official.sh --version v2.6.0 --dry-run    # 只下载校验，
 
 | 项 | 要求 |
 |---|---|
-| 面板 | 1Panel 社区版，版本需在 `SUPPORTED.json` 已发布条目内（当前 `v2.6.0` 主线 / `v2.5.1` 已冻结） |
+| 面板 | 1Panel 社区版，版本需在 `SUPPORTED.json` 已发布条目内（当前 `v2.6.1` 主线；`v2.6.0`、`v2.5.1` 已冻结） |
 | OpenResty | 应用商店版本 `1.31.9.1-2-1-noble`（挂载卷与 `waf.conf` 结构已核对兼容） |
 | 系统 | Linux，`systemd`，x86_64 或 aarch64 |
 | 权限 | root |
@@ -179,7 +179,7 @@ sudo bash install_official.sh --version v2.6.0 --dry-run    # 只下载校验，
 
 ## 版本、Tag 与上游升级
 
-- **Tag 规则**：`v<官方版本>-mod.<序号>`，例如 `v2.6.0-mod.1`；首个 Release 是已冻结的 `v2.5.1-mod.1`。
+- **Tag 规则**：`v<官方版本>-mod.<序号>`，例如 `v2.6.1-mod.1`；首个 Release 是已冻结的 `v2.5.1-mod.1`。
   tag 名本身编码了官方基线，`MOD_VERSION` 与 Release tag **永远是同一个值**（CI 的 `meta` job 统一计算）。
 - **`SUPPORTED.json`**（仓库根，产物包内也有一份）是「官方版本 → Mod 版本 / 架构 / Go / Node / OpenResty」索引。
   每条有 `status`，`pending` 表示代码已支持但 Release 未发布，脚本会跳过，发版时改为 `published`。
@@ -205,7 +205,7 @@ sudo bash install_official.sh --version v2.6.0 --dry-run    # 只下载校验，
 - **Mod 版**：「关于 → Mod 更新」并列显示。**只在点击「检查更新」时**才请求
   `https://api.github.com/repos/crossgg/1panel-mod/releases/latest`，页面加载时只读本地版本文件，
   没有任何定时轮询。Mod 版**不在面板内自动升级**，弹窗给出 Release 页链接与 `sudo bash install.sh` 提示。
-- 当前 Mod 版本记录在 `/opt/1panel/1panel-mod/VERSION`（形如 `v2.6.0-mod.<n>`）。
+- 当前 Mod 版本记录在 `/opt/1panel/1panel-mod/VERSION`（形如 `v2.6.1-mod.<n>`）。
 
 ---
 
@@ -262,17 +262,17 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 `.github/workflows/build.yml`，`workflow_dispatch` 手动触发或推 `waf-v*` tag 触发，**不设任何定时任务**：
 
 ```
-checkout 官方 1Panel `release-2.6.0` → patch/apply.sh → npm ci → npm run build:pro
+checkout 官方 1Panel `release-2.6.1` → patch/apply.sh → npm ci → npm run build:pro
 → CGO_ENABLED=0 交叉编译 agent/core（amd64 + arm64）→ 打包 + SHA256 → 发布 Release
 ```
 
-可填 `upstream_tag`（默认 `v2.6.0`）、`mod_version`（留空自动生成 `<upstream>-mod.<N+1>`）、
+可填 `upstream_tag`（默认 `v2.6.1`）、`mod_version`（留空自动生成 `<upstream>-mod.<N+1>`）、
 `create_release`。Release 会附带 `patch-source.tar.gz` 作为对应源码。
 
 ### 本地构建
 
 ```bash
-git clone --depth 1 --branch release-2.6.0 https://github.com/1Panel-dev/1Panel.git 1panel-src
+git clone --depth 1 --branch release-2.6.1 https://github.com/1Panel-dev/1Panel.git 1panel-src
 bash patch/apply.sh ./1panel-src
 cd 1panel-src/frontend && npm ci && npm run build:pro
 # 然后分别编译 agent 与 core（见 tools/dev/build.sh）
@@ -333,8 +333,8 @@ A：官方二进制会覆盖补丁。请下载与本仓库对应新官方版本�
 
 **Q：`1pctl version` 显示「模式: dev」，面板老是提示升级到 `v2.6.1-alpha.1`？**
 A：面板的升级通道由**编译进二进制的 `mode`** 决定（`base.mode`，运行期改任何 `app.yaml` 都无效）：
-`dev` 只读 `${RepoURL}/stable|dev/latest` 里的 dev 通道，而当前 dev 通道已到 `v2.6.1-alpha.1`，
-`stable` 通道仍停在 `v2.6.0`。自家源码编译（tag 源码默认 `mode: dev`）容易踩这个坑，
+`dev` 只读 `${RepoURL}/dev/latest`，`stable` 只读 `${RepoURL}/stable/latest`；两条通道的版本
+通常不同（dev 通道会跑在前面的 alpha 版本）。自家源码编译（tag 源码默认 `mode: dev`）容易踩这个坑，
 CI 已内置 "Force stable build mode" 步骤修正。已经变 dev 的机器，用官方 **stable** 同版本包
 换回 `1panel-core`/`1panel-agent` 即可回到 stable 通道；不要点面板里的升级按钮，
 否则会被换成 dev 通道的 alpha 包。

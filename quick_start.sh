@@ -2,7 +2,7 @@
 # 1Panel Mod —— 一键安装 / 回滚
 #
 #   curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash
-#   curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.0-mod.1
+#   curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.1-mod.1
 #   curl -fsSL .../quick_start.sh | sudo bash -s -- --mirror https://gh-proxy.org/
 #   sudo bash /opt/1panel-mod/current/install.sh --rollback
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 REPO="${REPO:-crossgg/1panel-mod}"
 BASE_DIR="/opt/1panel-mod"
 API_BASE="https://api.github.com/repos/${REPO}"
-UPSTREAM_TAG="v2.6.0"
+UPSTREAM_TAG="v2.6.1"
 
 VERSION=""
 MIRROR=""

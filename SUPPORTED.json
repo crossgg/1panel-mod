@@ -37,6 +37,24 @@
         "amd64": "1panel-waf-v2.6.0-linux-amd64.tar.gz",
         "arm64": "1panel-waf-v2.6.0-linux-arm64.tar.gz"
       }
+    },
+    {
+      "mod": "v2.6.1-mod.1",
+      "upstream": [
+        "v2.6.1"
+      ],
+      "arch": [
+        "amd64",
+        "arm64"
+      ],
+      "go": "1.27.3",
+      "node": "22",
+      "openresty": "1.31.9.1-2-1-noble",
+      "status": "published",
+      "assets": {
+        "amd64": "1panel-waf-v2.6.1-linux-amd64.tar.gz",
+        "arm64": "1panel-waf-v2.6.1-linux-arm64.tar.gz"
+      }
     }
   ]
 }

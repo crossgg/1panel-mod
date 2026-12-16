@@ -2,10 +2,10 @@
 # 1Panel 官方版本化安装器 —— 把「官方一键脚本只能装 latest」这件事补上
 #
 #   sudo bash install_official.sh --auto                 # 装 Mod 支持的最高官方版本
-#   sudo bash install_official.sh --version v2.6.0       # 指定官方版本（全新装）
-#   sudo bash install_official.sh --version v2.6.0 --keep-data   # 已装：只换二进制，数据全保留
-#   sudo bash install_official.sh --version v2.6.0 --fresh       # 已装：卸载后全新装
-#   sudo bash install_official.sh --version v2.6.0 --mode dev    # 走 dev 通道的包
+#   sudo bash install_official.sh --version v2.6.1       # 指定官方版本（全新装）
+#   sudo bash install_official.sh --version v2.6.1 --keep-data   # 已装：只换二进制，数据全保留
+#   sudo bash install_official.sh --version v2.6.1 --fresh       # 已装：卸载后全新装
+#   sudo bash install_official.sh --version v2.6.1 --mode dev    # 走 dev 通道的包
 #
 # 为什么需要它：官方 quick_start.sh 的版本号是 `VERSION=$(curl .../stable/latest)`，
 # 没有参数、环境变量也覆盖不了；而 Mod 的 install.sh 有版本守卫，只接受 SUPPORTED.json
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 REPO="${REPO:-crossgg/1panel-mod}"
-FALLBACK_VERSION="v2.6.0"      # SUPPORTED.json 取不到时的兜底
+FALLBACK_VERSION="v2.6.1"      # SUPPORTED.json 取不到时的兜底
 CORE_BIN="/usr/local/bin/1panel-core"
 AGENT_BIN="/usr/local/bin/1panel-agent"
 PCTL_BIN="/usr/local/bin/1pctl"
@@ -41,7 +41,7 @@ usage() {
 用法: install_official.sh [选项]
 
   --auto                 安装 Mod 支持的最高官方版本（读仓库 SUPPORTED.json 的 published 条目）
-  --version <tag>        明确指定官方版本，例如 v2.6.0
+  --version <tag>        明确指定官方版本，例如 v2.6.1
   --mode <stable|dev>    取包的通道，默认 stable（dev 通道会带动 alpha 包，慎用）
   --edition <intl|cn>    发行版：intl=resource.1panel.pro，cn=resource.fit2cloud.com
                          默认沿用已装面板的 PANEL_EDITION，未装则为 intl
@@ -152,7 +152,7 @@ if [[ "$VERSION" == "auto" ]]; then
     fi
 fi
 [[ -n "$VERSION" ]] || die "必须指定 --version <tag> 或 --auto"
-[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]] || die "版本号格式不对：$VERSION（应形如 v2.6.0）"
+[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]] || die "版本号格式不对：$VERSION（应形如 v2.6.1）"
 
 # 降级保护
 ver_lt() { # $1 < $2 ?

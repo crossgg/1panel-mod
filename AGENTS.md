@@ -1,7 +1,7 @@
 # AGENTS.md — AI / 维护者速读指南
 
 > 给 AI 助手和后续维护者：**动代码前先读本文件 + `patch/manifest.yaml`**。
-> 本仓库是 1Panel 社区版的**非官方功能补丁**（主线跟随官方 `release-2.6.0`），产物是重新编译的
+> 本仓库是 1Panel 社区版的**非官方功能补丁**（主线跟随官方 `release-2.6.1`），产物是重新编译的
 > `1panel-core` / `1panel-agent` 两个二进制。
 
 ---
@@ -12,8 +12,8 @@
 覆盖 3 个前端文件 + 覆盖 1 个 go.mod 依赖**」的方式，把功能补进官方源码树，
 再用 CI 重新编译出可分发的二进制。不触碰任何授权校验逻辑。
 
-- 上游：`1Panel-dev/1Panel` 分支 `release-2.6.0`（GPL-3.0，全文见仓库根 `LICENSE`）；
-  已冻结的旧基线 `v2.5.1` 由 tag `v2.5.1-mod.1` 的产物提供
+- 上游：`1Panel-dev/1Panel` 分支 `release-2.6.1`（GPL-3.0，全文见仓库根 `LICENSE`）；
+  旧基线 `v2.6.0`、`v2.5.1` 由各自 tag 的产物提供
 - 编译环境：Go `1.27.3`、Node `22`、`CGO_ENABLED=0`、Vite `build:pro`
 - 目标平台：`linux/amd64`、`linux/arm64`（CI matrix 并行，两个都成功才发布）
 - **Tag 规则**：`v<官方版本>-mod.<N>`；`main` 单主线，旧基线靠 tag 冻结，不轻易开 branch
@@ -144,7 +144,7 @@
     自编译若不 sed，装完 Mod 的面板升级检测只读 `${RepoURL()}/dev/latest`，会把用户
     推向 `v2.6.1-alpha.1` 这类 dev 包；`1pctl version` 的「模式」一栏读的也是内嵌值，
     改磁盘上任何 app.yaml 都无效。CI 已有 "Force stable build mode" 步骤，本地构建别漏。
-    用户反馈「官方会装 2.6.1」多由此引起——面板是 dev 模式，`stable/latest` 仍是 v2.6.0。
+    用户反馈「官方会装更新版本」多由此引起——面板是 dev 模式，跟随的是 dev 通道而不是 stable。
 17. **stable 模式下「面板版本号」来自 `/usr/local/bin/1pctl` 的 `ORIGINAL_VERSION`**：
     上游 `core/init/viper/viper.go` 只有 `mode == "dev"` 且 `/opt/1panel/conf/app.yaml` 存在时才读 yaml，
     否则 `version = ctl_conf.Load("ORIGINAL_VERSION")`；随后 `core/init/hook/hook.go` 的 `Init()`

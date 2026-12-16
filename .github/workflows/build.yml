@@ -7,7 +7,7 @@ on:
       upstream_tag:
         description: 'Official 1Panel tag to patch'
         required: true
-        default: 'v2.6.0'
+        default: 'v2.6.1'
       create_release:
         description: 'Create a GitHub Release'
         required: true
@@ -50,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="${{ inputs.upstream_tag || 'v2.6.0' }}"
+          TAG="${{ inputs.upstream_tag || 'v2.6.1' }}"
           MOD="${{ inputs.mod_version }}"
           REF="${{ github.ref_name }}"
           EVENT="${{ github.event_name }}"
@@ -120,7 +120,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # 官方发布包内置 mode: stable（实测 stable/v2.6.0 的 1panel-core 含 "mode: stable"），
+          # 官方发布包内置 mode: stable（实测 stable/v2.6.1、v2.6.0 的 1panel-core 均含 "mode: stable"），
           # 而 tag 源码默认 mode: dev。mode 由 //go:embed 编进二进制、运行期无法改：
           # dev 模式下面板升级检测只读 ${RepoURL}/dev/latest，会把面板推向 2.6.x-alpha。
           # 不修正 = 装了 Mod 的面板被永久打进 dev 通道。
@@ -238,7 +238,7 @@ jobs:
           body: |
             ### 基于官方 1Panel ${{ needs.meta.outputs.upstream_tag }} 构建（Mod ${{ needs.meta.outputs.mod_version }}）
 
-            - Mod 版本标识：`MOD_VERSION`（形如 `v2.6.0-mod.<n>`，install.sh 写入 `/opt/1panel/1panel-mod/VERSION`）
+            - Mod 版本标识：`MOD_VERSION`（形如 `v2.6.1-mod.<n>`，install.sh 写入 `/opt/1panel/1panel-mod/VERSION`）
             - 面板「关于」页并列两个更新入口：官方社区版（保持原样，升级会覆盖补丁并已加警告）与 Mod 版（仅点击时查 `crossgg/1panel-mod` 最新 Release，只提示去仓库看更新命令）
             - 产物：`1panel-core` + `1panel-agent`（linux/amd64、linux/arm64），`CGO_ENABLED=0`
             - 一键安装：`curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch || 'main' }}/quick_start.sh | sudo bash`

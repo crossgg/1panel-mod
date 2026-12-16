@@ -20,7 +20,7 @@ BACKUP_ROOT="/opt/1panel-waf-backup"
 CORE_BIN="/usr/local/bin/1panel-core"
 AGENT_BIN="/usr/local/bin/1panel-agent"
 PANEL_DB="/opt/1panel/db/core.db"
-UPSTREAM_TAG="v2.6.0"
+UPSTREAM_TAG="v2.6.1"
 LUA_MARK="/usr/local/openresty/1pwaf/data/lua/?.lua;"
 
 MODE="install"
