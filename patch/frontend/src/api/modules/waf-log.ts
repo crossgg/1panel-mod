@@ -109,6 +109,11 @@ export const getWafGeoDbJob = (name: string) => http.get<any>('/waf-log/geo/db/j
 
 export const getWafModVersion = (params: object) => http.get<any>('/waf-log/mod/version', params);
 
+// Mod 面板内一键更新（POST 启动、GET 轮询状态）
+export const postWafModUpgrade = (data: object) => http.post<any>('/waf-log/mod/upgrade', data);
+
+export const getWafModUpgradeStatus = () => http.get<any>('/waf-log/mod/upgrade/status');
+
 export const extractWafGeoDb = (data: object) => http.post<any>('/waf-log/geo/db/extract', data);
 
 export const fromUrlWafGeoDb = (data: object) => http.post<any>('/waf-log/geo/db/url', data);

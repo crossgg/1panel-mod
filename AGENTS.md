@@ -9,7 +9,7 @@
 ## 0. 一句话定位
 
 官方 1Panel v2 社区版没有付费版才有的 WAF / 网站监控页面。本仓库用「**只新增文件 +
-覆盖 3 个前端文件 + 覆盖 1 个 go.mod 依赖**」的方式，把功能补进官方源码树，
+覆盖 4 个前端文件 + 覆盖 1 个 go.mod 依赖**」的方式，把功能补进官方源码树，
 再用 CI 重新编译出可分发的二进制。不触碰任何授权校验逻辑。
 
 - 上游：`1Panel-dev/1Panel` 分支 `release-2.6.1`（GPL-3.0，全文见仓库根 `LICENSE`）；
@@ -63,7 +63,7 @@
 | 前端资源 embed | 官方 `core/cmd/server/web` | **改了任何前端文件必须重新构建 `1panel-core`**，只换 agent 不会生效 |
 
 `apply.sh --remove` 会删除 `FILES` 里的新增文件，并从 `.wafbak` 还原
-`OVERWRITE_FILES`（3 个官方前端文件 + 手动维护的 `echarts.ts` 等）。
+`OVERWRITE_FILES`（4 个官方前端文件：`echarts.ts`、`about/index.vue`、`system-upgrade/upgrade/index.vue`、`system-upgrade/index.vue`）。
 **覆盖官方文件绝不能直接 `rm`**——`echarts.ts` 被删会让整站图表崩掉。
 
 ---
@@ -100,7 +100,7 @@
 - 只有 `OK` → 可以直接出包；
 - 有 `WARN` 无 `BLOCK` → 跑构建 + 截图回归，通过即可出包；
 - 有 `BLOCK` → 必须重新合并，禁止直接改版本号出包。
-- 官方小版本（如 v2.5.2）通常只影响 3 个覆盖文件；大版本（v2.6+）
+- 官方小版本（如 v2.5.2）通常只影响 4 个覆盖文件；大版本（v2.6+）
   默认视为不兼容，需重新评估整个补丁。
 
 ---
@@ -137,7 +137,7 @@
 13. **fullPage 截图假象**：侧栏是 `position: fixed`，全页截图只画第一屏，
     下方内容看起来像侵占侧栏。验证脚本一律 `clip {x:180,...}`。
 14. **同名官方函数/变量**：新增 Go 文件前先 `grep` 同包已有符号。
-15. **前端覆盖文件**：`about/index.vue`、`upgrade/index.vue`、`echarts.ts`
+15. **前端覆盖文件**：`about/index.vue`、`upgrade/index.vue`、`echarts.ts`、`system-upgrade/index.vue`
     都是覆盖官方版，`--remove` 必须还原而不是删除。
 16. **`mode` 是编译期注入的**：`core|agent /cmd/server/conf/app.yaml` 在 tag 源码里是
     `mode: dev`，官方发布包是 `mode: stable`（`grep -a 'mode: stable' /usr/local/bin/1panel-core` 可验）。
@@ -152,6 +152,16 @@
     所以「只换 core/agent 二进制」的换版本方式（`install_official.sh --keep-data`）**必须同时**
     `sed ORIGINAL_VERSION`，否则每次启动都会把版本号改回旧值（实测 v2.5.1 反复吃掉 v2.6.0，
     且 DB 里怎么改都没用）。官方包自带正确的 `ORIGINAL_VERSION`，所以官方全新装/升级没这个坑。
+18. **面板内一键更新必须脱离 agent cgroup**：`install.sh` 会 `systemctl stop 1panel-agent/1panel-core`，
+    任何在 agent 进程里 spawn 的子进程都属于 `1panel-agent.service` 的 cgroup，会被一起杀掉、升级半途而废。
+    必须写成 runner 脚本 `/opt/1panel-mod/upgrade/run.sh`（内嵌在 waf_mod_upgrade.go 的 `wafModRunner`），
+    用 `systemd-run --unit=1panel-mod-upgrade --collect --property=Type=exec /bin/bash /opt/1panel-mod/upgrade/run.sh`
+    起独立临时单元；`--collect` 让单元退出后自动清理，前端靠 `/opt/1panel-mod/upgrade.rc`（退出码）与
+    `upgrade.log` 判断结果，`upgrade/target` 记录目标 tag/upstream/cross。
+    跨官方版本时 runner 必须先整组备份（`/opt/1panel-waf-backup/upgrade-<ts>/`），并同时改版本号两来源
+    （`1pctl` 的 `ORIGINAL_VERSION` + 两个 db 的 `SystemVersion`，见硬坑 #17），否则 `hook.Init()` 会把版本号改回去；
+    最后校验 `1pctl version == 目标 upstream` 且 `VERSION == 目标 tag`，不一致就整组回滚。
+    目标 upstream 低于本机直接拒绝（不降级）；不下载官方包所以 lang/GeoIP 不刷新，靠弹窗 cross_tip 引导 SSH 两步命令。
 
 ---
 
@@ -170,8 +180,16 @@
   和独立的「应用城市补丁」按钮（**不要把它绑到 `cityRules.length`**，否则没有 City 库时
   按钮永远不显示，形成死循环）。
 - **双更新检测**：官方社区版走官方 OSS（保持原样，升级抽屉加了「会覆盖补丁」警告）；
-  Mod 版只在点击时查 `crossgg/1panel-mod` 最新 Release，只提示去仓库看命令，
-  不在面板内自动升级、没有任何定时轮询。
+  Mod 版入口两处（页脚「更新」旁 + 关于页，同一个 `mod-upgrade.vue`），只在点击时查 Release，
+  没有定时轮询。**支持面板内一键更新**：`POST /waf-log/mod/upgrade` 下载校验解压后，
+  用 `systemd-run --unit=1panel-mod-upgrade` 起独立临时单元跑随包 `install.sh`；
+  前端轮询 `/waf-log/mod/upgrade/status` 读 `upgrade.rc` / `upgrade.log`。
+  **支持跨官方版本一键升级**（方案 1）：`wafModPickTarget()` 取 SUPPORTED 里「published 且 upstream 最高」的
+  Mod tag；目标 upstream > 本机时 runner 先整组备份，再改版本号两来源（`1pctl` 的 `ORIGINAL_VERSION` +
+  `core.db`/`agent.db` 的 `SystemVersion`），然后跑产物 install.sh，失败整组还原；不下载官方包，
+  所以 **不刷新 lang/GeoIP**（弹窗 cross_tip 提示改用 SSH 两步命令）。upstream 低于本机拒绝（不降级）。
+  绝不能在 agent 进程内直接跑 install.sh：`systemctl stop 1panel-agent` 会连 agent cgroup 里的子进程一起杀。
+  详见硬坑 #18。
 
 ---
 

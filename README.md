@@ -23,7 +23,7 @@
 | **网站监控** | 独立一级菜单，6 个页签：概览（8 指标 + 访客地图 + 实时请求/流量 + 访客趋势）、访问统计、趋势统计、请求日志（筛选 + 分页）、网站列表、设置 |
 | **地区访问限制** | 国家 / 中国省份 / **中国城市**三级，留空即不限制，支持「拦截所选」与「仅允许所选」 |
 | **IP 库管理** | GeoIP / BlackIP / SpiderIP 状态与哈希、镜像内置库提取、自定义地址下载、MaxMind 嵌套结构自动转换成 1pwaf 扁平结构、**可选 GitHub 加速源 / 自定义镜像** |
-| **更新检测** | 官方社区版更新保持原样（升级前会警告会覆盖补丁）；Mod 版仅在点击时查本仓库 Release，只提示去仓库看更新命令 |
+| **更新检测** | 官方社区版更新保持原样（升级前会警告会覆盖补丁）；Mod 版入口在页脚右下角「更新」旁与关于页，点击才查 Release，**支持面板内一键更新**（下载校验 → 备份 → 换二进制 → 重启，失败自动回滚） |
 
 ### 界面风格
 
@@ -171,7 +171,7 @@ sudo bash install_official.sh --version v2.6.1 --dry-run    # 只下载校验，
 | OpenResty | 应用商店版本 `1.31.9.1-2-1-noble`（挂载卷与 `waf.conf` 结构已核对兼容） |
 | 系统 | Linux，`systemd`，x86_64 或 aarch64 |
 | 权限 | root |
-| 工具 | `curl`、`tar`、`sha256sum`、`python3`、`1pctl` |
+| 工具 | `curl`、`tar`、`sha256sum`、`python3`、`1pctl`；面板内一键更新还需要 `systemd-run`（systemd 236+，Ubuntu 22.04+/Debian 12+ 自带） |
 | 容器 | 已安装官方 OpenResty 应用（WAF 数据与 Lua 补丁都在它的挂载卷里） |
 | 全新安装 | 不支持，必须先跑官方 `quick_start.sh` |
 
@@ -188,7 +188,7 @@ sudo bash install_official.sh --version v2.6.1 --dry-run    # 只下载校验，
 - **分支策略**：`main` 单主线跟随最新官方基线，旧基线用 tag 冻结（装对应 tag 的产物即可）。
   只有需要同时维护两个结构差异很大的官方版本时才开 `support/<基线>` 长期分支。
 - 官方发新版时：clone 新分支/tag → `tools/check_upstream.sh <源码> <tag>` 看 BLOCK/WARN/OK →
-  从新版重新取 3 个覆盖文件基线并合并注入 → 更新 `SUPPORTED.json`、`patch/manifest.yaml`、
+  从新版重新取 4 个覆盖文件基线并合并注入 → 更新 `SUPPORTED.json`、`patch/manifest.yaml`、
   CI 默认 `upstream_tag`、两个脚本的默认版本与文档 → 构建回归 → 打 `<新版本>-mod.1`。
   完整 SOP 见 `AGENTS.md`。
 - `check_upstream.sh` 只能做**自动体检 + 报告**；覆盖文件被官方重写时必须人工/AI 重新合并，
@@ -202,10 +202,50 @@ sudo bash install_official.sh --version v2.6.1 --dry-run    # 只下载校验，
 
 - **官方社区版**：面板「关于 → 更新」保持官方逻辑不变。官方升级会用官方二进制覆盖本补丁，
   因此升级抽屉里加了醒目警告；升级完成后必须重新运行 `install.sh`。
-- **Mod 版**：「关于 → Mod 更新」并列显示。**只在点击「检查更新」时**才请求
-  `https://api.github.com/repos/crossgg/1panel-mod/releases/latest`，页面加载时只读本地版本文件，
-  没有任何定时轮询。Mod 版**不在面板内自动升级**，弹窗给出 Release 页链接与 `sudo bash install.sh` 提示。
+- **Mod 版**：入口有两个（同一个组件）——**页脚右下角「更新」旁的「Mod 更新」**与「关于 → Mod 更新」。
+  **只在点击「检查更新」时**才请求 `https://api.github.com/repos/crossgg/1panel-mod/releases/latest`，
+  页面加载时只读本地版本文件，没有任何定时轮询。
+- **面板内一键更新**：检查到新版本后点「一键更新到 vX」即可，不需要 SSH：
+  下载产物与 `SHA256SUMS`（GitHub 直连优先，失败回退 `gh-proxy.org` 等镜像）→ 校验 SHA256 →
+  解压到 `/opt/1panel-mod/releases/<tag>-<arch>/` → 用独立 systemd 临时单元（`1panel-mod-upgrade`）
+  执行产物内 `install.sh`（备份 → 停服务 → 换二进制 → 注入菜单 → 重启）。
+  `install.sh` 本身带版本守卫与失败自动回滚；面板重启约 30~60 秒，页面会轮询进度并展示安装日志末尾。
+  为什么用 systemd-run：`install.sh` 会 `systemctl stop 1panel-agent`，子进程若在 agent 的 cgroup 里
+  会被一起杀掉，所以必须脱离 agent 服务运行。
+  **支持跨官方版本一键更新**（如 2.6.0-mod.1 → 2.6.1-mod.1）：检查更新会取 `SUPPORTED.json` 里
+  「已发布且官方基线最高」的 Mod 版本；目标基线高于本机时按钮变成「跨版本更新到 vX」，弹窗会说明
+  「将同时把 1Panel 从 v2.6.0 升到 v2.6.1（数据保留，自动备份并执行数据库迁移）」。执行器先整组备份
+  （core/agent/1pctl/core.db/agent.db/VERSION），再同步版本号的两个来源（`1pctl` 的 `ORIGINAL_VERSION`、
+  `core.db`/`agent.db` 的 `SystemVersion`），然后跑产物内 `install.sh`；失败整组还原。
+  该方式**不刷新 CLI 语言包（`/usr/local/bin/lang`）与 GeoIP 库**，需要补齐请改用下面的 SSH 两步命令。
+  目标基线低于本机时拒绝（不支持降级）。
 - 当前 Mod 版本记录在 `/opt/1panel/1panel-mod/VERSION`（形如 `v2.6.1-mod.<n>`）。
+
+### 老 Mod 用户怎么升级
+
+**场景 A：官方版本没变，只升 Mod（如 `v2.6.1-mod.1` → `v2.6.1-mod.2`）**
+1. 面板右下角「更新」旁点「Mod 更新」→「检查更新」→「一键更新到 vX」→ 等 30~60 秒 →「刷新页面」。
+2. 等价 SSH 命令（不想用面板内更新时）：
+   `curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash`
+   （会按本机官方版本自动选对应 Mod 版本；也可 `--version v2.6.1-mod.2` 指定）。
+
+**场景 B：官方版本升级了（如 `v2.6.0-mod.1` → `v2.6.1-mod.1`）**
+
+方式 1（面板一键，推荐，不用 SSH）：右下角「Mod 更新」→「检查更新」→ 会出现「跨版本更新到 v2.6.1-mod.1」，
+确认后自动完成：备份 → 同步 `1pctl` 版本号与 DB `SystemVersion` → 换 2.6.1-mod 二进制 + 迁移数据库 → 重启。
+**注意**：面板一键跨版本不刷新 CLI 语言包与 GeoIP 库；要一并补齐请用方式 2。
+
+方式 2（SSH 两步，会顺带刷新 1pctl / lang / GeoIP）：
+1. 先把官方 1Panel 对齐到 Mod 支持的版本（保留全部数据，只换 core/agent 二进制并自动迁移数据库）：
+   `curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto --keep-data`
+   （或 `--version v2.6.1` 显式指定；`--auto` 会读 `SUPPORTED.json` 选 Mod 已发布支持的最高官方版本）。
+2. 再打对应 Mod：`curl -fsSL .../quick_start.sh | sudo bash`。
+3. 验证：`1pctl version` 应显示目标官方版本（且「模式: stable」），`cat /opt/1panel/1panel-mod/VERSION` 显示 Mod 版本。
+
+**回滚**：一键更新与脚本安装都会先备份——脚本备份在 `/opt/1panel-waf-backup/<时间戳>/`，
+`sudo bash /opt/1panel-mod/current/install.sh --rollback` 可回滚最近一次安装；
+`install_official.sh --keep-data` 的备份在 `/root/1panel-upgrade-<时间戳>/`；
+面板一键更新（含跨版本）的整组备份在 `/opt/1panel-waf-backup/upgrade-<时间戳>/`。
 
 ---
 

@@ -87,6 +87,8 @@ func (a *WafLogRouter) InitRouter(Router *gin.RouterGroup) {
 		wafLogRouter.GET("/geo/options", api.WafGeoOptions)
 		wafLogRouter.GET("/geo/cities", api.WafGeoCities)
 		wafLogRouter.GET("/mod/version", api.WafModVersion)
+		wafLogRouter.POST("/mod/upgrade", api.WafModUpgrade)
+		wafLogRouter.GET("/mod/upgrade/status", api.WafModUpgradeStatus)
 		wafLogRouter.GET("/geo/city/status", api.WafGeoCityStatus)
 		wafLogRouter.POST("/geo/city/patch", api.WafGeoCityPatch)
 		wafLogRouter.GET("/policy", api.WafPolicyGet)

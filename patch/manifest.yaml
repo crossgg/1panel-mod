@@ -145,6 +145,13 @@ files:
     depends_on: ["agent/go.mod:go 1.27.3", "agent/go.mod:github.com/glebarez/go-sqlite"]
     check: "cd agent && go build ./cmd/server/main.go"
     risk: medium
+  - path: agent/app/api/v2/waf_mod_upgrade.go
+    kind: new
+    area: agent-api
+    depends_on: ["agent/go.mod:go 1.27.3", "agent/go.mod:github.com/glebarez/go-sqlite"]
+    check: "cd agent && go build ./cmd/server/main.go"
+    risk: high
+    note: "面板内一键更新 Mod：systemd-run 起独立单元执行随包 install.sh，避免被 agent cgroup 连带杀掉"
   - path: core/constant/common_waf_patch.go
     kind: new
     area: core-constant
@@ -309,3 +316,9 @@ overwrite:
     marker: "mod-upgrade-warn"
     check: "npm run build:pro"
     risk: high
+  - path: frontend/src/components/system-upgrade/index.vue
+    kind: overwrite
+    reason: "页脚右下角「更新」旁并列 Mod 更新入口"
+    marker: "mod-upgrade-footer"
+    check: "npm run build:pro"
+    risk: medium

@@ -47,6 +47,7 @@ FILES=(
     "agent/app/api/v2/waf_monitor.go"
     "agent/app/api/v2/waf_geo_city.go"
     "agent/app/api/v2/waf_mod_update.go"
+    "agent/app/api/v2/waf_mod_upgrade.go"
     "core/constant/common_waf_patch.go"
     "agent/router/ro_waf_log.go"
     "frontend/src/api/modules/waf-log.ts"
@@ -79,6 +80,7 @@ OVERWRITE_FILES=(
     "frontend/src/utils/echarts.ts"
     "frontend/src/views/setting/about/index.vue"
     "frontend/src/components/system-upgrade/upgrade/index.vue"
+    "frontend/src/components/system-upgrade/index.vue"
 )
 
 if [[ "$ACTION" == "--remove" ]]; then
