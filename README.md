@@ -47,7 +47,7 @@
    curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto
    
    # 或明确指定
-   curl -fsSL .../install_official.sh | sudo bash -s -- --version v2.6.1
+   curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --version v2.6.1
    ```
 2. 到面板「应用商店」安装 **OpenResty**（WAF 数据与城市补丁都在它的挂载卷里）。
 3. 以 root 执行下面的一键命令。
@@ -86,23 +86,23 @@ Mod Release（索引不可用则按 `<官方版本>-mod.*` 前缀扫描 Releases
 
 ```bash
 # 指定 Mod Release tag（不指定则按本机 1Panel 版本自动选）
-curl -fsSL .../quick_start.sh | sudo bash -s -- --version v2.6.1-mod.1
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash -s -- --version v2.6.1-mod.1
 
 # 安装时同时启用城市级地区限制补丁
-curl -fsSL .../quick_start.sh | sudo bash -s -- --with-city
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash -s -- --with-city
 
 # 指定加速镜像（也可写完整模板，如 https://xxx/fetch?u={url}）
-curl -fsSL .../quick_start.sh | sudo bash -s -- --mirror https://gh-proxy.org/
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash -s -- --mirror https://gh-proxy.org/
 
 # 仓库地址不同（例如 fork）或私有仓库
-curl -fsSL .../quick_start.sh | sudo REPO=yourname/yourrepo GITHUB_TOKEN=ghp_xxx bash -s --
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo REPO=yourname/yourrepo GITHUB_TOKEN=ghp_xxx bash -s --
 
 # 回滚 / 卸载
 sudo bash /opt/1panel-mod/current/install.sh --rollback
 sudo bash /opt/1panel-mod/current/install.sh --uninstall
 
 # 跳过版本守卫（不推荐）
-curl -fsSL .../quick_start.sh | sudo bash -s -- --force
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash -s -- --force
 
 # 事后单独补打城市补丁（OpenResty 装好后）
 sudo bash /opt/1panel-mod/current/install.sh --city-only
@@ -114,7 +114,7 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
    `1panel-waf-<官方版本>-linux-<amd64|arm64>.tar.gz` 与同名 `.SHA256SUMS`。
 2. 解压并校验：`sha256sum -c SHA256SUMS`。
    > 不同 Mod 版本的产物文件名相同（按上游版本命名），请从对应版本的 Release 页下载。
-3. `sudo bash install.sh`。
+3. 进入解压目录（`install.sh` 与两个二进制同目录）后执行 `sudo bash install.sh`。
 
 `install.sh` 支持 `--rollback`、`--uninstall`、`--force`、`--no-lua`、`--no-menu`；所有写操作先备份到
 `/opt/1panel-waf-backup/<时间戳>/`。
@@ -149,11 +149,12 @@ sudo bash /opt/1panel-mod/current/install.sh --city-only
 校验的是官方 `checksums.txt`，不改官方产物内容：
 
 ```bash
-sudo bash install_official.sh --auto                 # 读 SUPPORTED.json 的 published 条目，取最高官方版本
-sudo bash install_official.sh --version v2.6.1       # 指定版本
-sudo bash install_official.sh --version v2.6.1 --mode dev   # 走 dev 通道（会带 alpha，慎用）
-sudo bash install_official.sh --version v2.6.1 --keep-data  # 已装：只换 core/agent，数据全保留
-sudo bash install_official.sh --version v2.6.1 --dry-run    # 只下载校验，不动系统
+# 以下每行都可以直接复制执行（完整地址，不依赖先 clone 仓库）
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto                 # 读 SUPPORTED.json 的 published 条目，取最高官方版本
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --version v2.6.1       # 指定版本
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --version v2.6.1 --mode dev    # 走 dev 通道（会带 alpha，慎用）
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --version v2.6.1 --keep-data   # 已装：只换 core/agent，数据全保留
+curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | bash -s -- --version v2.6.1 --dry-run          # 只下载校验，不动系统（不需要 root）
 ```
 
 - **未安装**：解压 → 写 `.selected_edition` → 调官方 `install.sh -y`（可透传 `--port/--entrance/--username/--password`）。
@@ -239,7 +240,7 @@ sudo bash install_official.sh --version v2.6.1 --dry-run    # 只下载校验，
 1. 先把官方 1Panel 对齐到 Mod 支持的版本（保留全部数据，只换 core/agent 二进制并自动迁移数据库）：
    `curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto --keep-data`
    （或 `--version v2.6.1` 显式指定；`--auto` 会读 `SUPPORTED.json` 选 Mod 已发布支持的最高官方版本）。
-2. 再打对应 Mod：`curl -fsSL .../quick_start.sh | sudo bash`。
+2. 再打对应 Mod：`curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash`。
 3. 验证：`1pctl version` 应显示目标官方版本（且「模式: stable」），`cat /opt/1panel/1panel-mod/VERSION` 显示 Mod 版本。
 
 **回滚**：一键更新与脚本安装都会先备份——脚本备份在 `/opt/1panel-waf-backup/<时间戳>/`，
