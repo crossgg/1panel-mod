@@ -228,7 +228,7 @@ curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_off
 1. 面板右下角「更新」旁点「Mod 更新」→「检查更新」→「一键更新到 vX」→ 等 30~60 秒 →「刷新页面」。
 2. 等价 SSH 命令（不想用面板内更新时）：
    `curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash`
-   （会按本机官方版本自动选对应 Mod 版本；也可 `--version v2.6.1-mod.2` 指定）。
+   （会按本机官方版本自动选对应 Mod 版本；也可指定版本：`curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash -s -- --version v2.6.1-mod.2`）
 
 **场景 B：官方版本升级了（如 `v2.6.0-mod.1` → `v2.6.1-mod.1`）**
 
@@ -239,7 +239,7 @@ curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_off
 方式 2（SSH 两步，会顺带刷新 1pctl / lang / GeoIP）：
 1. 先把官方 1Panel 对齐到 Mod 支持的版本（保留全部数据，只换 core/agent 二进制并自动迁移数据库）：
    `curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --auto --keep-data`
-   （或 `--version v2.6.1` 显式指定；`--auto` 会读 `SUPPORTED.json` 选 Mod 已发布支持的最高官方版本）。
+   （或显式指定：`curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/install_official.sh | sudo bash -s -- --version v2.6.1`；`--auto` 会读 `SUPPORTED.json` 选 Mod 已发布支持的最高官方版本）。
 2. 再打对应 Mod：`curl -fsSL https://raw.githubusercontent.com/crossgg/1panel-mod/main/quick_start.sh | sudo bash`。
 3. 验证：`1pctl version` 应显示目标官方版本（且「模式: stable」），`cat /opt/1panel/1panel-mod/VERSION` 显示 Mod 版本。
 
@@ -313,10 +313,17 @@ checkout 官方 1Panel `release-2.6.1` → patch/apply.sh → npm ci → npm run
 ### 本地构建
 
 ```bash
+# 1) 取本补丁仓库（没有本地仓库时）
+git clone https://github.com/crossgg/1panel-mod.git && cd 1panel-mod
+# 2) 取官方 release-2.6.1 源码到 ./1panel-src
 git clone --depth 1 --branch release-2.6.1 https://github.com/1Panel-dev/1Panel.git 1panel-src
+# 3) 应用补丁，并把构建期 mode 从 dev 改成 stable（否则产物会把面板锁进 dev 升级通道）
 bash patch/apply.sh ./1panel-src
-cd 1panel-src/frontend && npm ci && npm run build:pro
-# 然后分别编译 agent 与 core（见 tools/dev/build.sh）
+sed -i 's/^  mode: dev$/  mode: stable/' ./1panel-src/core/cmd/server/conf/app.yaml ./1panel-src/agent/cmd/server/conf/app.yaml
+# 4) 构建前端（清空旧 assets 再 build）
+cd 1panel-src/frontend && npm ci && rm -rf ../core/cmd/server/web/assets && npm run build:pro
+# 5) 回仓库目录分别编译 agent 与 core
+cd ../.. && ./tools/dev/build.sh ./1panel-src
 ```
 
 环境：Go 1.27.3、Node 22、`CGO_ENABLED=0`。前端资源会 embed 进 `1panel-core`，所以**必须重新构建 core**。
